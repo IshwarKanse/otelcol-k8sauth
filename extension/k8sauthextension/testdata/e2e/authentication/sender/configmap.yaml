@@ -35,106 +35,106 @@ data:
       # stamps the case on the data: that is how the test tells at its sink
       # which exporter got through the gateway. What each case is stands with
       # its exporter below, where the token and the port it uses are.
-      resource/otlp-default:
+      resource/otlp_grpc-default:
         attributes:
         - key: e2e.case
-          value: otlp/default
+          value: otlp_grpc/default
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlphttp-default:
+      resource/otlp_http-default:
         attributes:
         - key: e2e.case
-          value: otlphttp/default
+          value: otlp_http/default
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlp-audience:
+      resource/otlp_grpc-audience:
         attributes:
         - key: e2e.case
-          value: otlp/audience
+          value: otlp_grpc/audience
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlphttp-audience:
+      resource/otlp_http-audience:
         attributes:
         - key: e2e.case
-          value: otlphttp/audience
+          value: otlp_http/audience
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlp-holder:
+      resource/otlp_grpc-holder:
         attributes:
         - key: e2e.case
-          value: otlp/holder
+          value: otlp_grpc/holder
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlp-no-token:
+      resource/otlp_grpc-no-token:
         attributes:
         - key: e2e.case
-          value: otlp/no-token
+          value: otlp_grpc/no-token
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlphttp-no-token:
+      resource/otlp_http-no-token:
         attributes:
         - key: e2e.case
-          value: otlphttp/no-token
+          value: otlp_http/no-token
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlp-invalid-token:
+      resource/otlp_grpc-invalid-token:
         attributes:
         - key: e2e.case
-          value: otlp/invalid-token
+          value: otlp_grpc/invalid-token
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlphttp-invalid-token:
+      resource/otlp_http-invalid-token:
         attributes:
         - key: e2e.case
-          value: otlphttp/invalid-token
+          value: otlp_http/invalid-token
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlp-audience-token-on-default:
+      resource/otlp_grpc-audience-token-on-default:
         attributes:
         - key: e2e.case
-          value: otlp/audience-token-on-default
+          value: otlp_grpc/audience-token-on-default
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlphttp-audience-token-on-default:
+      resource/otlp_http-audience-token-on-default:
         attributes:
         - key: e2e.case
-          value: otlphttp/audience-token-on-default
+          value: otlp_http/audience-token-on-default
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlp-default-token-on-audience:
+      resource/otlp_grpc-default-token-on-audience:
         attributes:
         - key: e2e.case
-          value: otlp/default-token-on-audience
+          value: otlp_grpc/default-token-on-audience
           action: upsert
         - key: e2e.sender
           value: sender
           action: upsert
-      resource/otlphttp-default-token-on-audience:
+      resource/otlp_http-default-token-on-audience:
         attributes:
         - key: e2e.case
-          value: otlphttp/default-token-on-audience
+          value: otlp_http/default-token-on-audience
           action: upsert
         - key: e2e.sender
           value: sender
@@ -143,13 +143,13 @@ data:
     exporters:
       # The token of this pod on the receivers that review a token against the
       # audience of the API server. Accepted.
-      otlp/default:
+      otlp_grpc/default:
         endpoint: gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4317
         tls:
           ca_file: /certs/ca.crt
         auth:
           authenticator: bearertokenauth
-      otlphttp/default:
+      otlp_http/default:
         endpoint: https://gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4318
         tls:
           ca_file: /certs/ca.crt
@@ -157,13 +157,13 @@ data:
           authenticator: bearertokenauth
       # A token of this pod for the audience of the gateway, on the receivers
       # that review a token against that audience. Accepted.
-      otlp/audience:
+      otlp_grpc/audience:
         endpoint: gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4327
         tls:
           ca_file: /certs/ca.crt
         auth:
           authenticator: bearertokenauth/audience
-      otlphttp/audience:
+      otlp_http/audience:
         endpoint: https://gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4328
         tls:
           ca_file: /certs/ca.crt
@@ -172,29 +172,29 @@ data:
       # The token of the holder pod, which the test deletes while this exporter
       # keeps sending. Accepted while that pod is there, rejected once it is
       # gone.
-      otlp/holder:
+      otlp_grpc/holder:
         endpoint: gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4317
         tls:
           ca_file: /certs/ca.crt
         auth:
           authenticator: bearertokenauth/holder
       # No authenticator: the request carries no token at all.
-      otlp/no-token:
+      otlp_grpc/no-token:
         endpoint: gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4317
         tls:
           ca_file: /certs/ca.crt
-      otlphttp/no-token:
+      otlp_http/no-token:
         endpoint: https://gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4318
         tls:
           ca_file: /certs/ca.crt
       # Text that is no token of this cluster.
-      otlp/invalid-token:
+      otlp_grpc/invalid-token:
         endpoint: gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4317
         tls:
           ca_file: /certs/ca.crt
         auth:
           authenticator: bearertokenauth/invalid
-      otlphttp/invalid-token:
+      otlp_http/invalid-token:
         endpoint: https://gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4318
         tls:
           ca_file: /certs/ca.crt
@@ -202,13 +202,13 @@ data:
           authenticator: bearertokenauth/invalid
       # A token for the audience of the gateway, on the receivers that review a
       # token against the audience of the API server. Wrong audience.
-      otlp/audience-token-on-default:
+      otlp_grpc/audience-token-on-default:
         endpoint: gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4317
         tls:
           ca_file: /certs/ca.crt
         auth:
           authenticator: bearertokenauth/audience
-      otlphttp/audience-token-on-default:
+      otlp_http/audience-token-on-default:
         endpoint: https://gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4318
         tls:
           ca_file: /certs/ca.crt
@@ -217,13 +217,13 @@ data:
       # The token of this pod, whose audience is the API server, on the
       # receivers that review a token against the audience of the gateway.
       # Wrong audience the other way round.
-      otlp/default-token-on-audience:
+      otlp_grpc/default-token-on-audience:
         endpoint: gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4327
         tls:
           ca_file: /certs/ca.crt
         auth:
           authenticator: bearertokenauth
-      otlphttp/default-token-on-audience:
+      otlp_http/default-token-on-audience:
         endpoint: https://gateway.k8sauth-authn-{{ .TestID }}.svc.cluster.local:4328
         tls:
           ca_file: /certs/ca.crt
@@ -241,55 +241,55 @@ data:
           sampling:
             enabled: false
       pipelines:
-        traces/otlp-default:
+        traces/otlp_grpc-default:
           receivers: [otlp]
-          processors: [resource/otlp-default]
-          exporters: [otlp/default]
-        traces/otlphttp-default:
+          processors: [resource/otlp_grpc-default]
+          exporters: [otlp_grpc/default]
+        traces/otlp_http-default:
           receivers: [otlp]
-          processors: [resource/otlphttp-default]
-          exporters: [otlphttp/default]
-        traces/otlp-audience:
+          processors: [resource/otlp_http-default]
+          exporters: [otlp_http/default]
+        traces/otlp_grpc-audience:
           receivers: [otlp]
-          processors: [resource/otlp-audience]
-          exporters: [otlp/audience]
-        traces/otlphttp-audience:
+          processors: [resource/otlp_grpc-audience]
+          exporters: [otlp_grpc/audience]
+        traces/otlp_http-audience:
           receivers: [otlp]
-          processors: [resource/otlphttp-audience]
-          exporters: [otlphttp/audience]
-        traces/otlp-holder:
+          processors: [resource/otlp_http-audience]
+          exporters: [otlp_http/audience]
+        traces/otlp_grpc-holder:
           receivers: [otlp]
-          processors: [resource/otlp-holder]
-          exporters: [otlp/holder]
-        traces/otlp-no-token:
+          processors: [resource/otlp_grpc-holder]
+          exporters: [otlp_grpc/holder]
+        traces/otlp_grpc-no-token:
           receivers: [otlp]
-          processors: [resource/otlp-no-token]
-          exporters: [otlp/no-token]
-        traces/otlphttp-no-token:
+          processors: [resource/otlp_grpc-no-token]
+          exporters: [otlp_grpc/no-token]
+        traces/otlp_http-no-token:
           receivers: [otlp]
-          processors: [resource/otlphttp-no-token]
-          exporters: [otlphttp/no-token]
-        traces/otlp-invalid-token:
+          processors: [resource/otlp_http-no-token]
+          exporters: [otlp_http/no-token]
+        traces/otlp_grpc-invalid-token:
           receivers: [otlp]
-          processors: [resource/otlp-invalid-token]
-          exporters: [otlp/invalid-token]
-        traces/otlphttp-invalid-token:
+          processors: [resource/otlp_grpc-invalid-token]
+          exporters: [otlp_grpc/invalid-token]
+        traces/otlp_http-invalid-token:
           receivers: [otlp]
-          processors: [resource/otlphttp-invalid-token]
-          exporters: [otlphttp/invalid-token]
-        traces/otlp-audience-token-on-default:
+          processors: [resource/otlp_http-invalid-token]
+          exporters: [otlp_http/invalid-token]
+        traces/otlp_grpc-audience-token-on-default:
           receivers: [otlp]
-          processors: [resource/otlp-audience-token-on-default]
-          exporters: [otlp/audience-token-on-default]
-        traces/otlphttp-audience-token-on-default:
+          processors: [resource/otlp_grpc-audience-token-on-default]
+          exporters: [otlp_grpc/audience-token-on-default]
+        traces/otlp_http-audience-token-on-default:
           receivers: [otlp]
-          processors: [resource/otlphttp-audience-token-on-default]
-          exporters: [otlphttp/audience-token-on-default]
-        traces/otlp-default-token-on-audience:
+          processors: [resource/otlp_http-audience-token-on-default]
+          exporters: [otlp_http/audience-token-on-default]
+        traces/otlp_grpc-default-token-on-audience:
           receivers: [otlp]
-          processors: [resource/otlp-default-token-on-audience]
-          exporters: [otlp/default-token-on-audience]
-        traces/otlphttp-default-token-on-audience:
+          processors: [resource/otlp_grpc-default-token-on-audience]
+          exporters: [otlp_grpc/default-token-on-audience]
+        traces/otlp_http-default-token-on-audience:
           receivers: [otlp]
-          processors: [resource/otlphttp-default-token-on-audience]
-          exporters: [otlphttp/default-token-on-audience]
+          processors: [resource/otlp_http-default-token-on-audience]
+          exporters: [otlp_http/default-token-on-audience]

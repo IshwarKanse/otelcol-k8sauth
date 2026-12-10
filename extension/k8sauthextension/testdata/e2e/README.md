@@ -22,13 +22,13 @@ for the audience `k8sauth-e2e-gateway`.
 
 | Case | Token the sender presents | Expected |
 |---|---|---|
-| `otlp/default`, `otlphttp/default` | the sender pod's own token | accepted |
-| `otlp/audience`, `otlphttp/audience` | a token of the sender pod for the gateway's audience, on the audience receivers | accepted |
-| `otlp/holder` | a token bound to a second pod, the holder | accepted while that pod runs, rejected after it is deleted |
-| `otlp/no-token`, `otlphttp/no-token` | none | rejected |
-| `otlp/invalid-token`, `otlphttp/invalid-token` | a fixed string that is no token | rejected |
-| `otlp/audience-token-on-default`, `otlphttp/audience-token-on-default` | the gateway's audience token on the default receivers | rejected |
-| `otlp/default-token-on-audience`, `otlphttp/default-token-on-audience` | the API server's audience token on the audience receivers | rejected |
+| `otlp_grpc/default`, `otlp_http/default` | the sender pod's own token | accepted |
+| `otlp_grpc/audience`, `otlp_http/audience` | a token of the sender pod for the gateway's audience, on the audience receivers | accepted |
+| `otlp_grpc/holder` | a token bound to a second pod, the holder | accepted while that pod runs, rejected after it is deleted |
+| `otlp_grpc/no-token`, `otlp_http/no-token` | none | rejected |
+| `otlp_grpc/invalid-token`, `otlp_http/invalid-token` | a fixed string that is no token | rejected |
+| `otlp_grpc/audience-token-on-default`, `otlp_http/audience-token-on-default` | the gateway's audience token on the default receivers | rejected |
+| `otlp_grpc/default-token-on-audience`, `otlp_http/default-token-on-audience` | the API server's audience token on the audience receivers | rejected |
 
 For every accepted case the test compares the identity the gateway reported
 with the Kubernetes API: the subject, the group membership, the UID, the
@@ -51,14 +51,14 @@ short for the real names, which carry the test ID, as in
 
 | Case | Sender | Expected |
 |---|---|---|
-| `otlp/fixed`, `otlphttp/fixed` | `allowed` | accepted |
-| `otlp/tenant-a`, `otlphttp/tenant-a` | `allowed` | accepted, and the gateway reports `team-a` as the destination it allowed |
-| `otlp/authn-only` | `allowed` | accepted |
-| `otlp/tenant-b`, `otlphttp/tenant-b` | `allowed` | rejected |
-| `otlp/authn-only` | `denied` | accepted: the token is good, and this receiver runs no access check |
-| `otlp/fixed`, `otlphttp/fixed` | `denied` | rejected |
-| `otlp/tenant-a`, `otlphttp/tenant-a` | `denied` | rejected |
-| `otlp/tenant-b`, `otlphttp/tenant-b` | `denied` | rejected |
+| `otlp_grpc/fixed`, `otlp_http/fixed` | `allowed` | accepted |
+| `otlp_grpc/tenant-a`, `otlp_http/tenant-a` | `allowed` | accepted, and the gateway reports `team-a` as the destination it allowed |
+| `otlp_grpc/authn-only` | `allowed` | accepted |
+| `otlp_grpc/tenant-b`, `otlp_http/tenant-b` | `allowed` | rejected |
+| `otlp_grpc/authn-only` | `denied` | accepted: the token is good, and this receiver runs no access check |
+| `otlp_grpc/fixed`, `otlp_http/fixed` | `denied` | rejected |
+| `otlp_grpc/tenant-a`, `otlp_http/tenant-a` | `denied` | rejected |
+| `otlp_grpc/tenant-b`, `otlp_http/tenant-b` | `denied` | rejected |
 
 For every rejected case the error must say `access denied`, with the code
 `PermissionDenied` over gRPC and the status 401 over HTTP.
@@ -73,8 +73,11 @@ For every rejected case the error must say `access denied`, with the code
   `go.mod`.
 - A collector image to test. It needs the `k8s_auth` extension and must match
   the architecture of the kind node. The manifests also use the `health_check`
-  and `bearertokenauth` extensions, the `resource` processor and the `otlp` and
-  `otlphttp` exporters, so the image needs those as well. For a release check,
+  and `bearertokenauth` extensions, the `resource` processor and the
+  `otlp_grpc` and `otlp_http` exporters, so the image needs those as well. The
+  collector has these type names since v0.144.0: an image built on an older
+  collector, whose exporters are only `otlp` and `otlphttp`, fails to start
+  the senders and the gateways. For a release check,
   use the image you want to test.
 - The cluster pulls two more images by itself:
   `ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.167.0`
@@ -363,7 +366,7 @@ the steps after it fail at once with the same error.
     	            	"https://<node-ip>:10250/containerLogs/k8sauth-authn-<id>/sender-<id>/opentelemetry-collector":
     	            	remote error: tls: internal error
     Error:      	Condition never satisfied
-    Messages:   	the gateway did not reject the data of otlp/no-token
+    Messages:   	the gateway did not reject the data of otlp_grpc/no-token
 ```
 
 The same `remote error: tls: internal error` comes back from `kubectl logs`.

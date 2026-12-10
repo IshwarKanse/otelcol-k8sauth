@@ -32,7 +32,7 @@ const (
 	holderName = "holder"
 	// holderExporterID is the exporter of the sender that presents the holder's
 	// token.
-	holderExporterID = "otlp/holder"
+	holderExporterID = "otlp_grpc/holder"
 	// gatewayAudience is the audience of the second pair of receivers of the
 	// gateway. A token for it is no token for the API server, and the other way
 	// round.
@@ -146,24 +146,24 @@ func TestE2EAuthentication(t *testing.T) {
 	// case, the last field, is empty: auth.authorized.namespace has to be
 	// absent.
 	accepted := []acceptedCase{
-		{"own_token_grpc", "otlp/default", senderAccount, senderPod, ""},
-		{"own_token_http", "otlphttp/default", senderAccount, senderPod, ""},
-		{"audience_token_grpc", "otlp/audience", senderAccount, senderPod, ""},
-		{"audience_token_http", "otlphttp/audience", senderAccount, senderPod, ""},
+		{"own_token_grpc", "otlp_grpc/default", senderAccount, senderPod, ""},
+		{"own_token_http", "otlp_http/default", senderAccount, senderPod, ""},
+		{"audience_token_grpc", "otlp_grpc/audience", senderAccount, senderPod, ""},
+		{"audience_token_http", "otlp_http/audience", senderAccount, senderPod, ""},
 		// The holder's token names the holder's service account and pod, not
 		// the sender's, although the sender is what presents it.
 		{"holder_token_grpc", holderExporterID, holderAccount, holderPod, ""},
 	}
 
 	rejected := []rejectedCase{
-		{"no_token_grpc", "otlp/no-token", unauthenticatedGRPC},
-		{"no_token_http", "otlphttp/no-token", unauthenticatedHTTP},
-		{"invalid_token_grpc", "otlp/invalid-token", unauthenticatedGRPC},
-		{"invalid_token_http", "otlphttp/invalid-token", unauthenticatedHTTP},
-		{"audience_token_on_default_grpc", "otlp/audience-token-on-default", unauthenticatedGRPC},
-		{"audience_token_on_default_http", "otlphttp/audience-token-on-default", unauthenticatedHTTP},
-		{"default_token_on_audience_grpc", "otlp/default-token-on-audience", unauthenticatedGRPC},
-		{"default_token_on_audience_http", "otlphttp/default-token-on-audience", unauthenticatedHTTP},
+		{"no_token_grpc", "otlp_grpc/no-token", unauthenticatedGRPC},
+		{"no_token_http", "otlp_http/no-token", unauthenticatedHTTP},
+		{"invalid_token_grpc", "otlp_grpc/invalid-token", unauthenticatedGRPC},
+		{"invalid_token_http", "otlp_http/invalid-token", unauthenticatedHTTP},
+		{"audience_token_on_default_grpc", "otlp_grpc/audience-token-on-default", unauthenticatedGRPC},
+		{"audience_token_on_default_http", "otlp_http/audience-token-on-default", unauthenticatedHTTP},
+		{"default_token_on_audience_grpc", "otlp_grpc/default-token-on-audience", unauthenticatedGRPC},
+		{"default_token_on_audience_http", "otlp_http/default-token-on-audience", unauthenticatedHTTP},
 	}
 
 	t.Run("accepted", func(t *testing.T) {
@@ -308,31 +308,31 @@ func TestE2EAuthorization(t *testing.T) {
 	// header: it has the team-a namespace for the tenant-a cases, and no value
 	// for the fixed cases and for the case that is only authenticated.
 	acceptedByAllowed := []acceptedCase{
-		{"fixed_grpc", "otlp/fixed", allowedAccount, allowedPod, ""},
-		{"fixed_http", "otlphttp/fixed", allowedAccount, allowedPod, ""},
-		{"tenant_a_grpc", "otlp/tenant-a", allowedAccount, allowedPod, teamA},
-		{"tenant_a_http", "otlphttp/tenant-a", allowedAccount, allowedPod, teamA},
-		{"authn_only_grpc", "otlp/authn-only", allowedAccount, allowedPod, ""},
+		{"fixed_grpc", "otlp_grpc/fixed", allowedAccount, allowedPod, ""},
+		{"fixed_http", "otlp_http/fixed", allowedAccount, allowedPod, ""},
+		{"tenant_a_grpc", "otlp_grpc/tenant-a", allowedAccount, allowedPod, teamA},
+		{"tenant_a_http", "otlp_http/tenant-a", allowedAccount, allowedPod, teamA},
+		{"authn_only_grpc", "otlp_grpc/authn-only", allowedAccount, allowedPod, ""},
 	}
 	// Nobody may write to the team-b namespace, not even the sender that may
 	// write to team-a.
 	rejectedForAllowed := []rejectedCase{
-		{"tenant_b_grpc", "otlp/tenant-b", deniedGRPC},
-		{"tenant_b_http", "otlphttp/tenant-b", deniedHTTP},
+		{"tenant_b_grpc", "otlp_grpc/tenant-b", deniedGRPC},
+		{"tenant_b_http", "otlp_http/tenant-b", deniedHTTP},
 	}
 
 	// The sender with no RoleBinding gets through on the receiver that only
 	// authenticates: its token is good, and only the access check says no.
 	acceptedByDenied := []acceptedCase{
-		{"authn_only_grpc", "otlp/authn-only", deniedAccount, deniedPod, ""},
+		{"authn_only_grpc", "otlp_grpc/authn-only", deniedAccount, deniedPod, ""},
 	}
 	rejectedForDenied := []rejectedCase{
-		{"fixed_grpc", "otlp/fixed", deniedGRPC},
-		{"fixed_http", "otlphttp/fixed", deniedHTTP},
-		{"tenant_a_grpc", "otlp/tenant-a", deniedGRPC},
-		{"tenant_a_http", "otlphttp/tenant-a", deniedHTTP},
-		{"tenant_b_grpc", "otlp/tenant-b", deniedGRPC},
-		{"tenant_b_http", "otlphttp/tenant-b", deniedHTTP},
+		{"fixed_grpc", "otlp_grpc/fixed", deniedGRPC},
+		{"fixed_http", "otlp_http/fixed", deniedHTTP},
+		{"tenant_a_grpc", "otlp_grpc/tenant-a", deniedGRPC},
+		{"tenant_a_http", "otlp_http/tenant-a", deniedHTTP},
+		{"tenant_b_grpc", "otlp_grpc/tenant-b", deniedGRPC},
+		{"tenant_b_http", "otlp_http/tenant-b", deniedHTTP},
 	}
 
 	// Both senders of a phase share the deadline of that phase: they send side

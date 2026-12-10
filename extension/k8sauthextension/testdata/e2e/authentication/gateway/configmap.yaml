@@ -109,7 +109,7 @@ data:
     exporters:
       # What the gateway accepted goes to the receiver the test runs on the
       # host that the cluster runs on.
-      otlp/sink:
+      otlp_grpc/sink:
         # Quoted: on an IPv6 cluster the address comes bracketed, which YAML
         # would otherwise read as the start of a list.
         endpoint: "{{ .HostEndpoint }}:4317"
@@ -122,4 +122,4 @@ data:
         traces:
           receivers: [otlp, otlp/audience]
           processors: [resource/identity, resource/run]
-          exporters: [otlp/sink]
+          exporters: [otlp_grpc/sink]

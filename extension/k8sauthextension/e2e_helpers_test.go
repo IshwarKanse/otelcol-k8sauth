@@ -55,7 +55,7 @@ const (
 // What the collectors stamp on the data, so that the test can tell at its sink
 // which exporter of which sender of which run got through.
 const (
-	// caseAttr carries the exporter of the sender, for example otlp/default.
+	// caseAttr carries the exporter of the sender, for example otlp_grpc/default.
 	caseAttr = "e2e.case"
 	// senderAttr carries the sender the data came from.
 	senderAttr = "e2e.sender"
