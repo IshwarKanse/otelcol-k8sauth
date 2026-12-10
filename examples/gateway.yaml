@@ -1,0 +1,40 @@
+# Example gateway configuration: an OTLP gRPC/HTTP receiver that authenticates
+# every request with the k8s_auth extension before forwarding it. Meant to run
+# as a pod in the cluster it authenticates against, since the extension uses
+# the pod's own service account to reach the Kubernetes API server.
+#
+# This receiver has no TLS, so a bearer token travels in clear text: fine for
+# trying the extension out, but a real gateway should serve TLS, see
+# "Receiver TLS" in extension/k8sauthextension/README.md.
+#
+# The service account the collector runs as needs the system:auth-delegator
+# ClusterRole binding, see "Permissions" in that same README. To try this
+# outside a cluster instead, add auth_type: kubeConfig under k8s_auth, see
+# its "Settings" table.
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+  k8s_auth:
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+        auth:
+          authenticator: k8s_auth
+      http:
+        endpoint: 0.0.0.0:4318
+        auth:
+          authenticator: k8s_auth
+
+exporters:
+  debug:
+
+service:
+  extensions: [health_check, k8s_auth]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [debug]

@@ -1,0 +1,66 @@
+name: e2e
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  KUBECONFIG: /tmp/kube-config-otelcol-e2e-testing
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        k8s-version: [v1.34.0, v1.35.0]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: extension/k8sauthextension/go.mod
+          cache-dependency-path: extension/k8sauthextension/go.sum
+
+      - name: Build the collector image
+        run: make image
+
+      - name: Create the kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: kind
+          node_image: kindest/node:${{ matrix.k8s-version }}
+          config: extension/k8sauthextension/testdata/e2e/kind-config.yaml
+          kubeconfig: ${{ env.KUBECONFIG }}
+
+      - name: Approve the kubelet-serving CSRs
+        run: |
+          kubectl get csr -o=jsonpath='{range.items[?(@.spec.signerName=="kubernetes.io/kubelet-serving")]}{.metadata.name}{" "}{end}' \
+            | xargs kubectl certificate approve
+
+      - name: Load the image into the cluster
+        run: kind load docker-image otelcontribcol:latest --name kind
+
+      - name: Resolve the host address for the kind pods
+        run: |
+          gateway="$(docker network inspect kind --format '{{range .IPAM.Config}}{{.Gateway}} {{end}}' | tr ' ' '\n' | grep '\.' | head -n1 || true)"
+          if [ -z "$gateway" ]; then
+            echo "could not find an IPv4 gateway on the kind Docker network" >&2
+            exit 1
+          fi
+          echo "K8SAUTH_E2E_HOST=$gateway" >> "$GITHUB_ENV"
+
+      - name: Run the e2e tests
+        env:
+          K8SAUTH_E2E_KUBECONFIG: ${{ env.KUBECONFIG }}
+        run: make e2e
