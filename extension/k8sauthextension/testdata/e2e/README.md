@@ -88,8 +88,8 @@ For every rejected case the error must say `access denied`, with the code
   On macOS, and on Linux with Docker, the test finds the address by itself. See
   `K8SAUTH_E2E_HOST` below for other cases.
 
-To build an image from this repository, since no tagged release exists yet, run
-`make image` from the root of the repository. It builds for the host's
+This repository publishes no image, so build one: run `make image` from the
+root of the repository. It builds for the host's
 architecture by default; cross-build for another one with `PLATFORM`, for
 example `PLATFORM=linux/amd64 make image`. The image is `otelcontribcol:latest`
 by default; set `IMAGE` to give it another name, the one you will use below.

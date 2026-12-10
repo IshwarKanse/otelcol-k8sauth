@@ -20,18 +20,20 @@ only uses the TokenReview and SubjectAccessReview APIs.
 github.com/IshwarKanse/otelcol-k8sauth/extension/k8sauthextension
 ```
 
-No tagged release exists yet. Once one does, at some version, say `v0.1.0`,
-its git tag is `extension/k8sauthextension/v0.1.0` (Go's convention for a
-module that lives in a subdirectory of the repository), and a distribution's
-ocb manifest adds the extension with a `gomod` line naming that version:
+Releases are tagged `extension/k8sauthextension/<version>` (Go's convention
+for a module that lives in a subdirectory of the repository). The first one is
+`v0.1.0`, built against collector v0.167.0. A distribution's ocb manifest adds
+the extension with a `gomod` line naming the version:
 
 ```yaml
 extensions:
   - gomod: github.com/IshwarKanse/otelcol-k8sauth/extension/k8sauthextension v0.1.0
 ```
 
-Until then, [`builder-config.yaml`](builder-config.yaml) in this repository
-builds against the module in its own working tree with a `replaces` entry.
+[`builder-config.yaml`](builder-config.yaml) in this repository does not use a
+release: it builds against the module in its own working tree with a
+`replaces` entry, so an image always holds the code of the commit it is built
+from.
 
 ## Building
 
