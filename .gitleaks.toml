@@ -1,0 +1,6 @@
+# leakToken in telemetry_test.go is a made-up canary value that the tests use
+# to check that no token reaches a log, a metric or an error. It is not a secret.
+[[allowlists]]
+condition = "AND"
+stopwords = ['leak-canary-9f3a7c21']
+paths = ['''^extension/k8sauthextension/telemetry_test\.go$''']
