@@ -88,8 +88,9 @@ For every rejected case the error must say `access denied`, with the code
   what the gateway accepted. If something else holds the port, the test says so
   right at the start.
 - The machine that runs the test must be reachable from a pod of the cluster.
-  On macOS, and on Linux with Docker, the test finds the address by itself. See
-  `K8SAUTH_E2E_HOST` below for other cases.
+  On macOS, and on Linux with Docker, the test finds an address by itself, but
+  not every setup lets a pod reach the one it finds. See `K8SAUTH_E2E_HOST`
+  below for other cases.
 
 This repository publishes no image, so build one: run `make image` from the
 root of the repository. It builds for the host's
@@ -126,7 +127,8 @@ docker network inspect kind --format '{{range .IPAM.Config}}{{.Gateway}} {{end}}
 
 Take the first token that contains a dot. Anywhere else, set
 `K8SAUTH_E2E_HOST` to an address at which a pod of the cluster reaches the
-machine that runs the test.
+machine that runs the test. Give a host name, an IPv4 address, or an IPv6
+address in brackets: the test adds `:4317` to the value as it is.
 
 ## The run
 
@@ -350,7 +352,9 @@ kubectl --kubeconfig "${KUBECONFIG_FILE:?}" delete ns,clusterrole,clusterrolebin
 - **The data of the accepted cases never arrives.** The senders send and the
   gateway accepts, but nothing reaches the test: the gateway cannot reach the
   machine that runs the test. Set `K8SAUTH_E2E_HOST` to an address at which a
-  pod reaches that machine.
+  pod reaches that machine. On Linux, the address the test finds by itself is
+  the gateway of the `kind` Docker network; when a pod cannot reach it, use
+  another address of the machine.
 
 ## When the approval was forgotten
 

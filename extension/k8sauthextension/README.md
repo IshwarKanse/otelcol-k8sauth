@@ -93,6 +93,9 @@ exporters:
 The endpoint and the CA file of a sender depend on where the certificate of the gateway
 comes from, see [Receiver TLS](#receiver-tls).
 
+This sender presents the default token of its pod, which the API server accepts too.
+For a token that the API server does not accept, see [Token audience](#token-audience).
+
 One collector can run several instances of the extension with different settings, for
 example `k8s_auth` and `k8s_auth/tenant`, and each receiver names the one it uses.
 
@@ -101,7 +104,7 @@ example `k8s_auth` and `k8s_auth/tenant`, and each receiver names the one it use
 | Setting | Default | Description |
 | ------- | ------- | ----------- |
 | `auth_type` | `serviceAccount` | How the extension reaches the Kubernetes API server. `serviceAccount` uses the service account of the pod the collector runs in. `kubeConfig` uses the kubeconfig of the user who runs the collector, for a local run outside a cluster. |
-| `audiences` | none | A token must be valid for at least one of these audiences. When the list is empty, the extension sends no audience and the API server checks the token against its own audience, so the default token of a pod is accepted. |
+| `audiences` | none | A token must be valid for at least one of these audiences. When the list is empty, the extension sends no audience and the API server checks the token against its own audience, so the default token of a pod is accepted. See [Token audience](#token-audience). |
 | `authorization` | not set | Turns on the access check, see [Access check](#access-check). Without it the extension only authenticates. |
 | `cache::ttl` | `30s` | How long an answer that lets a request through is used. `0` turns the cache off for these answers. |
 | `cache::failure_ttl` | `10s` | How long an answer that rejects a request is used. `0` turns the cache off for these answers. |
@@ -109,6 +112,64 @@ example `k8s_auth` and `k8s_auth/tenant`, and each receiver names the one it use
 | `limits::reviews_per_second` | `50` | How many reviews the extension starts per second, over both kinds of review and every sender. Must be greater than 0. |
 | `limits::burst` | `100` | How many reviews may be started at the same instant. Must be at least 1. |
 | `limits::review_timeout` | `5s` | The longest time one call to the API server may take. Must be greater than 0. |
+
+### Token audience
+
+The default token of a pod is made for the API server. A sender that presents it hands
+the gateway a credential that also works against the API server, with every permission
+of the sender's service account. When the gateway is the only one that needs the token,
+give the senders a token for an audience of the gateway's own instead, and list that
+audience:
+
+```yaml
+extensions:
+  k8s_auth:
+    audiences: [otel-gateway]
+```
+
+A sender gets such a token from a projected service account token, and its collector
+sends that file instead of the default token:
+
+```yaml
+# In the pod of the sender
+spec:
+  containers:
+    - name: otelcol
+      volumeMounts:
+        - name: gateway-token
+          mountPath: /var/run/secrets/gateway
+          readOnly: true
+  volumes:
+    - name: gateway-token
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: otel-gateway
+              expirationSeconds: 3600
+              path: token
+```
+
+```yaml
+# In the configuration of the collector of the sender
+extensions:
+  bearertokenauth:
+    filename: /var/run/secrets/gateway/token
+```
+
+For a collector that the OpenTelemetry Operator manages, the volume and the mount go
+into `spec.volumes` and `spec.volumeMounts` of the `OpenTelemetryCollector`.
+
+The kubelet renews the token before it expires, and `bearertokenauth` reads the file
+again when it changes. The API server does not accept a token of that audience, so a
+leaked one cannot be used against the API server. It still lets its holder send to the
+gateway as that sender until it expires.
+
+With `audiences` set to audiences of the gateway's own, as above, the gateway rejects
+the default token of a pod, and on OpenShift the token of a user (`oc whoami -t`) as
+well. Leave `audiences` empty when the senders present such tokens. Leave it empty too
+when the gateway passes the token of a sender on, for example with the `headers_setter`
+extension, to a backend that sends the token to the API server, for example in a
+SelfSubjectAccessReview: the API server rejects a token made for the gateway.
 
 ### Access check
 
@@ -387,6 +448,30 @@ with the defaults, or about 750 senders when the access check is on and every se
 writes to one destination, because such a sender needs two answers. Above that, requests
 are rejected with the outcome `limited`, which is the signal to raise
 `reviews_per_second`, or `ttl`, or both.
+
+Each instance of the extension, in each replica, has a limit and a cache of its own,
+shared by every receiver that names it. The limit is shared by every sender: every
+review the cache cannot answer uses it, whatever the token. An answer that rejects is
+cached for its own token only, so anyone who reaches the receiver can use up the limit
+with made-up tokens, without a valid token of their own: with the defaults, a steady
+stream of more than 50 new tokens a second. When the access check takes the
+destination from a header, a sender with a valid token can do the same with made-up
+destination values. While the limit is used up:
+
+- A sender whose answers are cached gets through until they expire or its token is
+  renewed. A new answer takes a review like any other, so a flood that lasts longer
+  than `cache::ttl` reaches these senders too.
+- A sender without a cached answer can be rejected with the outcome `limited`. Over
+  gRPC it gets `Unavailable` and its exporter retries; over HTTP it gets 401 and its
+  exporter drops the data, see [Rejected requests](#rejected-requests).
+
+The extension has no limit per sender: it learns who a sender is only from the review
+that the limit counts, and behind a Route or a load balancer the address of a request
+does not tell senders apart. Keep the receiver out of reach of everything but the
+senders, for example with a NetworkPolicy, let senders use gRPC, and watch the outcome
+`limited` of `otelcol_extension_k8s_auth_requests`. When `unauthenticated` or `denied`
+rises together with `limited`, look for a flood before you raise `reviews_per_second`:
+a higher limit passes more of it to the API server.
 
 ## Receiver TLS
 
